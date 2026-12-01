@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mon bilan 3-2-1 de la journée</title>
+<style>
+  :root{
+    --rose:#e6337a; --rose-clair:#fde3ee; --vert:#1f9e6e; --vert-clair:#dcf5ea;
+    --encre:#1f2233; --gris:#6b6f80; --fond:#fbf7f9; --jaune:#ffc94d; --violet:#6c5ce7;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:"Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;background:var(--fond);color:var(--encre);min-height:100vh}
+  header{background:linear-gradient(120deg,var(--rose),#ff6fa3 55%,var(--jaune));color:#fff;padding:26px 20px 70px;text-align:center}
+  header h1{margin:0;font-size:clamp(1.6rem,4vw,2.4rem);letter-spacing:.5px}
+  header p{margin:8px 0 0;opacity:.95}
+  main{max-width:760px;margin:-50px auto 40px;padding:0 16px}
+  .carte{background:#fff;border-radius:22px;box-shadow:0 10px 30px rgba(230,51,122,.12);padding:26px;animation:entree .45s ease}
+  @keyframes entree{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+  .progression{display:flex;gap:8px;justify-content:center;margin-bottom:18px}
+  .pastille{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:1.1rem;background:#eee;color:var(--gris);transition:.3s}
+  .pastille.active{background:var(--rose);color:#fff;transform:scale(1.12);box-shadow:0 0 0 5px var(--rose-clair)}
+  .pastille.faite{background:var(--vert);color:#fff}
+  h2{margin:0 0 6px;font-size:1.45rem;display:flex;align-items:center;gap:10px}
+  .grand-chiffre{font-size:2.4rem;color:var(--rose);font-weight:900;line-height:1}
+  .sous{color:var(--gris);margin:0 0 18px}
+  label{display:block;font-weight:600;margin:14px 0 6px}
+  input[type=text],textarea{width:100%;border:2px solid #eadde3;border-radius:14px;padding:12px 14px;font:inherit;font-size:1rem;background:#fffdfe;transition:.2s;resize:vertical}
+  input[type=text]:focus,textarea:focus{outline:none;border-color:var(--rose);box-shadow:0 0 0 4px var(--rose-clair)}
+  textarea{min-height:64px}
+  .ligne{display:flex;gap:10px;align-items:flex-start}
+  .num{flex:0 0 36px;height:36px;border-radius:12px;display:grid;place-items:center;font-weight:800;color:#fff;margin-top:6px}
+  .n-idee{background:var(--jaune);color:var(--encre)}
+  .n-tache{background:var(--vert)}
+  .n-question{background:var(--violet)}
+  .boutons{display:flex;justify-content:space-between;gap:10px;margin-top:22px;flex-wrap:wrap}
+  button{font:inherit;font-weight:700;border:0;border-radius:14px;padding:12px 20px;cursor:pointer;transition:.15s}
+  button:active{transform:scale(.97)}
+  .primaire{background:var(--rose);color:#fff}
+  .primaire:hover{background:#cf2668}
+  .secondaire{background:#f1edf0;color:var(--encre)}
+  .vert{background:var(--vert);color:#fff}
+  .coup-de-pouce{margin-top:16px;background:var(--rose-clair);border-radius:14px;padding:12px 16px}
+  .coup-de-pouce summary{cursor:pointer;font-weight:700;color:var(--rose)}
+  .coup-de-pouce ul{margin:10px 0 0;padding-left:20px}
+  .coup-de-pouce li{margin:4px 0}
+  .compteur{font-size:.85rem;color:var(--gris);text-align:right;margin-top:4px}
+  .erreur{color:var(--rose);font-weight:600;margin-top:10px;min-height:1.2em}
+  .badge-niveau{display:inline-block;background:var(--vert-clair);color:var(--vert);font-weight:700;border-radius:999px;padding:4px 12px;font-size:.85rem;margin-bottom:10px}
+  /* Carte finale */
+  .finale h3{margin:18px 0 8px;display:flex;align-items:center;gap:8px}
+  .finale ul{margin:0;padding-left:0;list-style:none}
+  .finale li{background:#faf6f8;border-radius:12px;padding:10px 14px;margin:6px 0;border-left:5px solid var(--jaune)}
+  .finale .t li{border-left-color:var(--vert)}
+  .finale .q li{border-left-color:var(--violet)}
+  .engagement{margin-top:18px;background:var(--vert-clair);border-radius:14px;padding:14px 16px}
+  .engagement label{margin-top:0}
+  .tampon{display:inline-block;border:3px solid var(--vert);color:var(--vert);font-weight:900;padding:6px 14px;border-radius:10px;transform:rotate(-6deg);margin-top:10px;letter-spacing:1px}
+  #apercu[hidden]{display:none!important}
+  canvas#confettis{position:fixed;inset:0;pointer-events:none;z-index:50}
+  .toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:var(--encre);color:#fff;padding:12px 20px;border-radius:12px;opacity:0;transition:.3s;z-index:60}
+  .toast.visible{opacity:1}
+  footer{text-align:center;color:var(--gris);font-size:.85rem;padding-bottom:24px}
+  @media print{
+    header,.boutons,.progression,footer,.no-print,#apercu,.toast{display:none!important}
+    main{margin:0}
+    .carte{box-shadow:none}
+  }
+</style>
+</head>
+<body>
+<canvas id="confettis"></canvas>
+<header>
+  <h1>Mon bilan 3 · 2 · 1</h1>
+  <p>Ce que j'emporte de la journée… et ce que je change dès janvier</p>
+</header>
+
+<main>
+  <div class="progression" id="progression">
+    <div class="pastille" data-etape="0">👋</div>
+    <div class="pastille" data-etape="1">3</div>
+    <div class="pastille" data-etape="2">2</div>
+    <div class="pastille" data-etape="3">1</div>
+    <div class="pastille" data-etape="4">🏁</div>
+  </div>
+
+  <!-- Étape 0 : accueil -->
+  <section class="carte etape" data-etape="0">
+    <h2>👋 Avant de commencer</h2>
+    <p class="sous">Cinq minutes pour garder une trace de ce qui compte vraiment pour toi. Ta carte bilan te restera : tu pourras la télécharger et la relire en janvier.</p>
+    <label for="prenom">Ton prénom</label>
+    <input type="text" id="prenom" placeholder="Ex. : Camille" maxlength="40">
+    <label for="etab">Ton établissement / ta discipline <span style="font-weight:400;color:var(--gris)">(facultatif)</span></label>
+    <input type="text" id="etab" placeholder="Ex. : LP Louis Geisler — Commerce-vente" maxlength="70">
+    <div class="erreur" id="err0"></div>
+    <div class="boutons">
+      <span></span>
+      <button class="primaire" onclick="suivant()">C'est parti 🚀</button>
+    </div>
+  </section>
+
+  <!-- Étape 1 : 3 idées -->
+  <section class="carte etape" data-etape="1" hidden>
+    <h2><span class="grand-chiffre">3</span> idées que je retiens de la journée</h2>
+    <p class="sous">Ce qui t'a marqué, surpris ou fait dire : « ça, je le garde ».</p>
+    <div class="ligne"><span class="num n-idee">💡</span><div style="flex:1"><textarea id="idee1" maxlength="220" placeholder="Idée n°1…"></textarea></div></div>
+    <div class="ligne"><span class="num n-idee">💡</span><div style="flex:1"><textarea id="idee2" maxlength="220" placeholder="Idée n°2…"></textarea></div></div>
+    <div class="ligne"><span class="num n-idee">💡</span><div style="flex:1"><textarea id="idee3" maxlength="220" placeholder="Idée n°3…"></textarea></div></div>
+    <details class="coup-de-pouce">
+      <summary>🆘 Besoin d'un coup de pouce ?</summary>
+      <ul>
+        <li>Une phrase entendue aujourd'hui qui t'a fait réagir…</li>
+        <li>Un outil ou une méthode que tu ne connaissais pas…</li>
+        <li>Une chose que tu faisais déjà sans savoir que c'était « la bonne pratique »…</li>
+        <li>Un lien que tu as fait avec ta classe, un élève, une séance…</li>
+      </ul>
+    </details>
+    <div class="erreur" id="err1"></div>
+    <div class="boutons">
+      <button class="secondaire" onclick="precedent()">← Retour</button>
+      <button class="primaire" onclick="suivant()">Suivant →</button>
+    </div>
+  </section>
+
+  <!-- Étape 2 : 2 tâches -->
+  <section class="carte etape" data-etape="2" hidden>
+    <h2><span class="grand-chiffre">2</span> tâches que je confierai autrement dès janvier</h2>
+    <p class="sous">Une tâche que tu donnes à tes élèves et que tu vas transformer : autre consigne, autre modalité, autre production, autre façon d'évaluer…</p>
+    <div class="ligne"><span class="num n-tache">🔁</span><div style="flex:1">
+      <label for="tache1a" style="margin-top:0">Avant, je faisais…</label>
+      <textarea id="tache1a" maxlength="180" placeholder="Ex. : un questionnaire écrit sur l'accueil client"></textarea>
+      <label for="tache1b">Dès janvier, je ferai…</label>
+      <textarea id="tache1b" maxlength="180" placeholder="Ex. : un appel client réel sur le plateau, évalué avec une grille d'indicateurs"></textarea>
+    </div></div>
+    <hr style="border:0;border-top:2px dashed #eadde3;margin:18px 0">
+    <div class="ligne"><span class="num n-tache">🔁</span><div style="flex:1">
+      <label for="tache2a" style="margin-top:0">Avant, je faisais…</label>
+      <textarea id="tache2a" maxlength="180" placeholder="Avant…"></textarea>
+      <label for="tache2b">Dès janvier, je ferai…</label>
+      <textarea id="tache2b" maxlength="180" placeholder="Dès janvier…"></textarea>
+    </div></div>
+    <details class="coup-de-pouce">
+      <summary>🆘 Besoin d'un coup de pouce ?</summary>
+      <ul>
+        <li><strong>Évaluer :</strong> remplacer une note globale par une grille d'autoévaluation à indicateurs observables.</li>
+        <li><strong>Plateau technique :</strong> transformer un exercice papier en tâche réalisée sur le plateau ou avec un outil numérique.</li>
+        <li><strong>Préparer plus vite :</strong> réutiliser un même contexte d'entreprise sur plusieurs séances.</li>
+        <li><strong>Engager :</strong> donner un rôle, une responsabilité, une vraie mission plutôt qu'un exercice.</li>
+        <li><strong>Différencier :</strong> proposer des fiches ressources ou des niveaux d'aide au lieu d'une consigne unique.</li>
+      </ul>
+    </details>
+    <div class="erreur" id="err2"></div>
+    <div class="boutons">
+      <button class="secondaire" onclick="precedent()">← Retour</button>
+      <button class="primaire" onclick="suivant()">Suivant →</button>
+    </div>
+  </section>
+
+  <!-- Étape 3 : 1 question -->
+  <section class="carte etape" data-etape="3" hidden>
+    <h2><span class="grand-chiffre">1</span> question que je garde pour la suite</h2>
+    <p class="sous">Ce qui reste en suspens, ce que tu veux creuser, ce que tu aimerais voir à la prochaine formation.</p>
+    <div class="ligne"><span class="num n-question">❓</span><div style="flex:1"><textarea id="question" maxlength="260" placeholder="Ma question…"></textarea></div></div>
+    <label style="margin-top:18px">Cette question, je la poserai plutôt…</label>
+    <div id="choixQuestion" style="display:flex;flex-wrap:wrap;gap:8px">
+      <button type="button" class="secondaire choix" data-v="à mon tuteur / ma tutrice">à mon tuteur / ma tutrice</button>
+      <button type="button" class="secondaire choix" data-v="à la prochaine formation">à la prochaine formation</button>
+      <button type="button" class="secondaire choix" data-v="à mes collègues">à mes collègues</button>
+      <button type="button" class="secondaire choix" data-v="à moi-même, en testant en classe">à moi-même, en testant en classe</button>
+    </div>
+    <div class="erreur" id="err3"></div>
+    <div class="boutons">
+      <button class="secondaire" onclick="precedent()">← Retour</button>
+      <button class="primaire" onclick="suivant()">Voir ma carte bilan 🎉</button>
+    </div>
+  </section>
+
+  <!-- Étape 4 : carte finale -->
+  <section class="carte etape finale" data-etape="4" hidden>
+    <span class="badge-niveau">Bilan terminé ✔</span>
+    <h2 id="titreFinal">Ma carte bilan</h2>
+    <p class="sous" id="sousFinal"></p>
+    <h3>💡 3 idées que je retiens</h3>
+    <ul id="resIdees"></ul>
+    <h3>🔁 2 tâches que je confierai autrement dès janvier</h3>
+    <ul class="t" id="resTaches"></ul>
+    <h3>❓ 1 question que je garde pour la suite</h3>
+    <ul class="q" id="resQuestion"></ul>
+
+    <div class="engagement">
+      <label for="dateTest">📅 Je teste ma première tâche transformée la semaine du…</label>
+      <input type="text" id="dateTest" placeholder="Ex. : 12 janvier" maxlength="40" oninput="majTampon()">
+      <div id="tampon"></div>
+    </div>
+
+    <div class="boutons no-print">
+      <button class="secondaire" onclick="precedent()">← Modifier</button>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button class="vert" onclick="telechargerImage()">🖼️ Télécharger ma carte (image)</button>
+        <button class="secondaire" onclick="copierTexte()">📋 Copier le texte</button>
+        <button class="secondaire" onclick="imprimer()">🖨️ Imprimer / PDF</button>
+      </div>
+    </div>
+    <p class="sous no-print" style="margin-top:14px">💌 Dépose ta carte sur le mur collaboratif indiqué par ta formatrice, ou garde-la pour la relire en janvier.</p>
+  </section>
+</main>
+<footer>Bilan 3 · 2 · 1 — Formation des professeurs stagiaires</footer>
+<div class="toast" id="toast"></div>
+<div id="apercu" hidden style="position:fixed;inset:0;background:rgba(31,34,51,.75);z-index:70;display:flex;align-items:center;justify-content:center;padding:16px">
+  <div style="background:#fff;border-radius:18px;max-width:560px;width:100%;max-height:92vh;overflow:auto;padding:18px">
+    <h3 style="margin:0 0 6px">🖼️ Ta carte bilan</h3>
+    <p style="margin:0 0 12px;color:#6b6f80;font-size:.95rem">Si le téléchargement n'a pas démarré : clique sur <strong>Enregistrer l'image</strong>, ou fais un <strong>clic droit sur la carte → « Enregistrer l'image sous… »</strong> (sur téléphone : appui long sur la carte).</p>
+    <img id="apercuImg" alt="Ma carte bilan 3-2-1" style="width:100%;border-radius:12px;border:1px solid #eee">
+    <div style="display:flex;gap:8px;justify-content:space-between;margin-top:12px;flex-wrap:wrap">
+      <a id="apercuLien" class="vert" style="text-decoration:none;font-weight:700;border-radius:14px;padding:12px 20px;background:#1f9e6e;color:#fff">⬇️ Enregistrer l'image</a>
+      <button class="secondaire" onclick="fermerApercu()">Fermer</button>
+    </div>
+  </div>
+</div>
+
+<script>
+let etape = 0, lieuQuestion = "";
+const $ = id => document.getElementById(id);
+const val = id => $(id).value.trim();
+
+document.querySelectorAll('.choix').forEach(b => b.addEventListener('click', () => {
+  document.querySelectorAll('.choix').forEach(x => { x.className = 'secondaire choix'; });
+  b.className = 'primaire choix';
+  lieuQuestion = b.dataset.v;
+}));
+
+function afficher(){
+  document.querySelectorAll('.etape').forEach(s => s.hidden = Number(s.dataset.etape) !== etape);
+  document.querySelectorAll('.pastille').forEach(p => {
+    const n = Number(p.dataset.etape);
+    p.className = 'pastille' + (n === etape ? ' active' : n < etape ? ' faite' : '');
+  });
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+
+function verifier(){
+  const err = $('err'+etape); if (err) err.textContent = '';
+  const manque = msg => { err.textContent = msg; return false; };
+  if (etape === 0 && !val('prenom')) return manque('Indique ton prénom pour personnaliser ta carte 🙂');
+  if (etape === 1 && ['idee1','idee2','idee3'].some(id => !val(id))) return manque('Il manque encore une idée : trois, c\'est le défi !');
+  if (etape === 2 && ['tache1a','tache1b','tache2a','tache2b'].some(id => !val(id))) return manque('Complète le « avant » et le « dès janvier » pour tes deux tâches.');
+  if (etape === 3 && !val('question')) return manque('Ta question compte : écris-la, même en quelques mots.');
+  return true;
+}
+
+function suivant(){
+  if (!verifier()) return;
+  etape++;
+  if (etape === 4) { remplirFinale(); confettis(); }
+  afficher();
+}
+function precedent(){ if (etape > 0) { etape--; afficher(); } }
+
+function li(texte){ const e = document.createElement('li'); e.textContent = texte; return e; }
+function remplirFinale(){
+  $('titreFinal').textContent = 'La carte bilan de ' + val('prenom');
+  const d = new Date().toLocaleDateString('fr-FR',{day:'numeric',month:'long',year:'numeric'});
+  $('sousFinal').textContent = (val('etab') ? val('etab') + ' · ' : '') + d;
+  const ri = $('resIdees'); ri.innerHTML = '';
+  ['idee1','idee2','idee3'].forEach(id => ri.appendChild(li(val(id))));
+  const rt = $('resTaches'); rt.innerHTML = '';
+  [['tache1a','tache1b'],['tache2a','tache2b']].forEach(([a,b]) => {
+    const e = document.createElement('li');
+    const s1 = document.createElement('div'); s1.style.color = 'var(--gris)'; s1.textContent = 'Avant : ' + val(a);
+    const s2 = document.createElement('div'); s2.style.fontWeight = '600'; s2.textContent = '➜ Dès janvier : ' + val(b);
+    e.append(s1, s2); rt.appendChild(e);
+  });
+  const rq = $('resQuestion'); rq.innerHTML = '';
+  rq.appendChild(li(val('question') + (lieuQuestion ? ' (à poser ' + lieuQuestion + ')' : '')));
+  majTampon();
+}
+function majTampon(){
+  const v = val('dateTest');
+  $('tampon').innerHTML = '';
+  if (v) { const t = document.createElement('span'); t.className = 'tampon'; t.textContent = 'ENGAGEMENT PRIS · ' + v.toUpperCase(); $('tampon').appendChild(t); }
+}
+
+function texteBilan(){
+  let t = 'MON BILAN 3-2-1 — ' + val('prenom') + (val('etab') ? ' (' + val('etab') + ')' : '') + '\n\n';
+  t += '3 IDÉES QUE JE RETIENS\n';
+  ['idee1','idee2','idee3'].forEach((id,i) => t += (i+1) + '. ' + val(id) + '\n');
+  t += '\n2 TÂCHES QUE JE CONFIERAI AUTREMENT DÈS JANVIER\n';
+  [['tache1a','tache1b'],['tache2a','tache2b']].forEach(([a,b],i) => t += (i+1) + '. Avant : ' + val(a) + '\n   Dès janvier : ' + val(b) + '\n');
+  t += '\n1 QUESTION QUE JE GARDE POUR LA SUITE\n' + val('question') + (lieuQuestion ? ' (à poser ' + lieuQuestion + ')' : '') + '\n';
+  if (val('dateTest')) t += '\nJe teste ma première tâche transformée la semaine du ' + val('dateTest') + '.\n';
+  return t;
+}
+function toast(m){ const e = $('toast'); e.textContent = m; e.classList.add('visible'); setTimeout(() => e.classList.remove('visible'), 2200); }
+function copierTexte(){
+  const t = texteBilan();
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(t).then(() => toast('Texte copié ✔'), () => secours(t));
+  } else secours(t);
+}
+function secours(t){
+  const ta = document.createElement('textarea'); ta.value = t; document.body.appendChild(ta); ta.select();
+  try { document.execCommand('copy'); toast('Texte copié ✔'); } catch(e) { toast('Copie impossible : sélectionne le texte à la main'); }
+  ta.remove();
+}
+
+/* Carte image (PNG) dessinée sur canvas */
+function lignes(ctx, texte, largeur){
+  const mots = texte.split(/\s+/), res = []; let l = '';
+  mots.forEach(m => { const test = l ? l + ' ' + m : m; if (ctx.measureText(test).width > largeur && l) { res.push(l); l = m; } else l = test; });
+  if (l) res.push(l); return res;
+}
+function telechargerImage(auto){
+  if (auto === undefined) auto = true;
+  const W = 1080, marge = 70, larg = W - marge*2 - 30;
+  const c = document.createElement('canvas'), ctx = c.getContext('2d');
+  const police = (p,g) => (g ? '700 ' : '400 ') + p + 'px "Segoe UI", Arial, sans-serif';
+  // Calcul de la hauteur
+  const blocs = [];
+  const ajouter = (titre, couleur, items) => blocs.push({titre, couleur, items});
+  ajouter('💡 3 idées que je retiens', '#ffc94d', ['idee1','idee2','idee3'].map(val));
+  ajouter('🔁 2 tâches que je confierai autrement', '#1f9e6e', [['tache1a','tache1b'],['tache2a','tache2b']].map(([a,b]) => 'Avant : ' + val(a) + '  ➜  Dès janvier : ' + val(b)));
+  ajouter('❓ 1 question que je garde', '#6c5ce7', [val('question') + (lieuQuestion ? ' (à poser ' + lieuQuestion + ')' : '')]);
+  ctx.font = police(30);
+  let H = 260;
+  blocs.forEach(b => { H += 80; b.items.forEach(it => { H += lignes(ctx, it, larg).length * 42 + 30; }); });
+  if (val('dateTest')) H += 110;
+  H += 60;
+  c.width = W; c.height = H;
+  // Fond
+  ctx.fillStyle = '#fbf7f9'; ctx.fillRect(0,0,W,H);
+  const g = ctx.createLinearGradient(0,0,W,0); g.addColorStop(0,'#e6337a'); g.addColorStop(.6,'#ff6fa3'); g.addColorStop(1,'#ffc94d');
+  ctx.fillStyle = g; ctx.fillRect(0,0,W,200);
+  ctx.fillStyle = '#fff'; ctx.font = police(58,true); ctx.fillText('Mon bilan 3 · 2 · 1', marge, 95);
+  ctx.font = police(30); ctx.fillText(val('prenom') + (val('etab') ? ' — ' + val('etab') : ''), marge, 150);
+  let y = 260;
+  blocs.forEach(b => {
+    ctx.fillStyle = '#1f2233'; ctx.font = police(36,true); ctx.fillText(b.titre, marge, y); y += 30;
+    b.items.forEach(it => {
+      ctx.font = police(30);
+      const ls = lignes(ctx, it, larg), h = ls.length*42 + 20;
+      ctx.fillStyle = '#ffffff'; ctx.fillRect(marge, y, W - marge*2, h);
+      ctx.fillStyle = b.couleur; ctx.fillRect(marge, y, 10, h);
+      ctx.fillStyle = '#1f2233';
+      ls.forEach((l,i) => ctx.fillText(l, marge + 28, y + 42 + i*42 - 8));
+      y += h + 10;
+    });
+    y += 50;
+  });
+  if (val('dateTest')) {
+    ctx.save(); ctx.translate(marge + 20, y + 20); ctx.rotate(-0.06);
+    ctx.strokeStyle = '#1f9e6e'; ctx.lineWidth = 5; ctx.font = police(32,true);
+    const txt = 'ENGAGEMENT PRIS · ' + val('dateTest').toUpperCase(), w = ctx.measureText(txt).width + 40;
+    ctx.strokeRect(0, 0, w, 62); ctx.fillStyle = '#1f9e6e'; ctx.fillText(txt, 20, 43); ctx.restore();
+  }
+  const url = c.toDataURL('image/png');
+  const nom = 'bilan-3-2-1-' + (val('prenom').toLowerCase().replace(/[^a-z0-9]+/gi,'-') || 'carte') + '.png';
+  ouvrirFenetre(url, nom);
+  if (!auto) return;
+  // Tentative de téléchargement automatique (lien ajouté à la page : nécessaire pour Firefox)
+  try {
+    const a = document.createElement('a');
+    a.download = nom; a.href = url; a.style.display = 'none';
+    document.body.appendChild(a); a.click(); a.remove();
+  } catch(e) {}
+}
+
+/* Fenêtre qui affiche la carte : solution de secours si le téléchargement ou l'impression sont bloqués */
+function ouvrirFenetre(url, nom){
+  $('apercuImg').src = url;
+  const lien = $('apercuLien'); lien.href = url; lien.download = nom;
+  $('apercu').hidden = false;
+}
+function fermerApercu(){ $('apercu').hidden = true; }
+function imprimer(){
+  const debut = Date.now();
+  try { window.print(); } catch(e) {}
+  // Si la fenêtre d'impression ne s'est pas ouverte (bloquée), print() rend la main tout de suite :
+  // on affiche alors la carte à enregistrer
+  if (Date.now() - debut < 250) { telechargerImage(false); toast("L'impression est bloquée ici : enregistre ta carte en image"); }
+}
+
+/* Confettis */
+function confettis(){
+  const cv = $('confettis'), ctx = cv.getContext('2d');
+  cv.width = innerWidth; cv.height = innerHeight;
+  const cols = ['#e6337a','#1f9e6e','#ffc94d','#6c5ce7','#ff6fa3'];
+  const ps = Array.from({length:160}, () => ({x:Math.random()*cv.width, y:-20 - Math.random()*cv.height*.5, vx:(Math.random()-.5)*4, vy:2+Math.random()*4, r:4+Math.random()*6, c:cols[Math.floor(Math.random()*cols.length)], a:Math.random()*6}));
+  let t = 0;
+  (function anim(){
+    ctx.clearRect(0,0,cv.width,cv.height);
+    ps.forEach(p => { p.x += p.vx; p.y += p.vy; p.a += .1; ctx.fillStyle = p.c; ctx.save(); ctx.translate(p.x,p.y); ctx.rotate(p.a); ctx.fillRect(-p.r/2,-p.r/2,p.r,p.r*1.6); ctx.restore(); });
+    if (++t < 200) requestAnimationFrame(anim); else ctx.clearRect(0,0,cv.width,cv.height);
+  })();
+}
+
+afficher();
+</script>
+</body>
+</html>
